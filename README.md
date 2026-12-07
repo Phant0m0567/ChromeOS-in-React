@@ -1,2 +1,2 @@
-# ChromeOS-vue
-ChromeOS rebuilt in Vue.js
+# ChromeOS in React
+ChromeOS rebuilt in React
