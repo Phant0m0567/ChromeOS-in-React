@@ -6,6 +6,14 @@ import Launcher from "./Launcher";
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const monthBatchSize = 3;
 
+const formatBatteryTime = (seconds) => {
+  if (!Number.isFinite(seconds) || seconds <= 0) return null;
+  const minutesLeft = Math.ceil(seconds / 60);
+  const hours = Math.floor(minutesLeft / 60);
+  const minutes = minutesLeft % 60;
+  return `${hours}:${String(minutes).padStart(2, "0")}`;
+};
+
 const createMonthRange = (firstMonth, count) =>
   Array.from(
     { length: count },
@@ -76,6 +84,18 @@ const StatusArea = () => {
   const [volume, setVolume] = useState(65);
   const [brightness, setBrightness] = useState(100);
   const [batteryStatus, setBatteryStatus] = useState(null);
+  const batteryTimeLeft = batteryStatus?.charging
+    ? null
+    : formatBatteryTime(batteryStatus?.dischargingTime);
+  const batteryText = batteryStatus
+    ? `${batteryStatus.level}%${
+        batteryStatus.charging
+          ? " - charging"
+          : batteryTimeLeft
+            ? ` - ${batteryTimeLeft} left`
+            : ""
+      }`
+    : "--";
   const batteryIcon = !batteryStatus
     ? "battery_unknown"
     : batteryStatus.charging
@@ -95,6 +115,7 @@ const StatusArea = () => {
       setBatteryStatus({
         level: Math.round(batteryManager.level * 100),
         charging: batteryManager.charging,
+        dischargingTime: batteryManager.dischargingTime,
       });
     };
     navigator.getBattery().then((manager) => {
@@ -103,6 +124,7 @@ const StatusArea = () => {
       updateBattery();
       manager.addEventListener("levelchange", updateBattery);
       manager.addEventListener("chargingchange", updateBattery);
+      manager.addEventListener("dischargingtimechange", updateBattery);
     }).catch(() => {
       if (active) setBatteryStatus(null);
     });
@@ -110,6 +132,7 @@ const StatusArea = () => {
       active = false;
       batteryManager?.removeEventListener("levelchange", updateBattery);
       batteryManager?.removeEventListener("chargingchange", updateBattery);
+      batteryManager?.removeEventListener("dischargingtimechange", updateBattery);
     };
   }, []);
 
@@ -442,14 +465,11 @@ const StatusArea = () => {
                 className="quickBattery"
                 aria-label={
                   batteryStatus
-                    ? `Battery ${batteryStatus.level}%${batteryStatus.charging ? ", charging" : ""}`
+                  ? `Battery ${batteryText}`
                     : "Battery status unavailable"
                 }
               >
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  {batteryIcon}
-                </span>
-                {batteryStatus ? `${batteryStatus.level}%` : "--"}
+                {batteryText}
               </span>
               <button type="button" className="quickIconButton" aria-label="Settings">
                 <span className="material-symbols-outlined" aria-hidden="true">

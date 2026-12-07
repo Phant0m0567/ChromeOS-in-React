@@ -841,17 +841,14 @@ body,
   display: inline-flex;
   min-height: 34px;
   align-items: center;
-  gap: 4px;
   padding: 0 12px;
-  border-radius: 19px;
+  border: 0;
+  border-radius: 0;
   color: #3c4043;
-  background: rgba(225, 228, 234, 0.72);
+  background: transparent;
   font-size: 12px;
   font-weight: 500;
-}
-
-.quickBattery .material-symbols-outlined {
-  font-size: 18px;
+  white-space: nowrap;
 }
 
 .quickIconButton {
