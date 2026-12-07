@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 
-const Desktop = () => {
+const Desktop = ({ autoHideShelf, onToggleAutoHideShelf }) => {
   const [menu, setMenu] = useState(null);
   const [show, setShow] = useState(false);
   const [flip, setFlip] = useState({ x: false, y: false });
@@ -60,6 +60,16 @@ const Desktop = () => {
     e.stopPropagation();
   };
 
+  const handleAutoHideToggle = () => {
+    onToggleAutoHideShelf();
+    clearTimeout(subTimer.current);
+    clearTimeout(closeTimer.current);
+    setShow(false);
+    setSubShow(false);
+    setSub(null);
+    setMenu(null);
+  };
+
   const openSub = (e) => {
     clearTimeout(subTimer.current);
     const r = e.currentTarget.getBoundingClientRect();
@@ -96,10 +106,17 @@ const Desktop = () => {
           }}
           onClick={handleMenuClick}
         >
-          <div className="menuItem">
-            <span className="material-symbols-outlined">shelf_auto_hide</span>
-            Autohide shelf
-          </div>
+          <button
+            type="button"
+            className={`menuItem menuItemButton${autoHideShelf ? " active" : ""}`}
+            aria-pressed={autoHideShelf}
+            onClick={handleAutoHideToggle}
+          >
+            <span className="material-symbols-outlined" aria-hidden="true">
+              shelf_auto_hide
+            </span>
+            {autoHideShelf ? "Always show shelf" : "Autohide shelf"}
+          </button>
           <div
             className={"menuItem" + (sub ? " active" : "")}
             onMouseEnter={openSub}

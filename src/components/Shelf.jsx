@@ -605,7 +605,7 @@ const StatusArea = () => {
   );
 };
 
-const Shelf = () => {
+const Shelf = ({ autoHideShelf, onToggleAutoHideShelf }) => {
   const pinned = useSelector((state) => state.shelf.pinned);
   const launcher = pinned.find((app) => app.className === "launcher");
   const apps = pinned.filter((app) => app.className !== "launcher");
@@ -615,10 +615,36 @@ const Shelf = () => {
   const [flip, setFlip] = useState({ x: false, y: false });
   const [sub, setSub] = useState(null);
   const [subShow, setSubShow] = useState(false);
+  const [autoHideVisible, setAutoHideVisible] = useState(true);
   const subTimer = useRef(null);
   const box = useRef(null);
   const shelfRef = useRef(null);
   const closeTimer = useRef(null);
+
+  useEffect(() => {
+    if (!autoHideShelf) {
+      setAutoHideVisible(true);
+      return;
+    }
+
+    setAutoHideVisible(false);
+
+    const updateVisibility = (event) => {
+      const target = event.target;
+      const isOnMenu =
+        target instanceof Element && target.closest(".contextMenu, .subMenu");
+      const isOnShelf = shelfRef.current?.contains(target);
+      const isAtBottomEdge = event.clientY >= window.innerHeight - 24;
+      setAutoHideVisible(Boolean(isOnMenu || isOnShelf || isAtBottomEdge));
+    };
+
+    window.addEventListener("pointermove", updateVisibility);
+    window.addEventListener("pointerdown", updateVisibility);
+    return () => {
+      window.removeEventListener("pointermove", updateVisibility);
+      window.removeEventListener("pointerdown", updateVisibility);
+    };
+  }, [autoHideShelf]);
 
   useEffect(() => {
     const close = () => {
@@ -674,6 +700,16 @@ const Shelf = () => {
     e.stopPropagation();
   };
 
+  const handleAutoHideToggle = () => {
+    onToggleAutoHideShelf();
+    clearTimeout(subTimer.current);
+    clearTimeout(closeTimer.current);
+    setShow(false);
+    setSubShow(false);
+    setSub(null);
+    setMenu(null);
+  };
+
   const openSub = (e) => {
     clearTimeout(subTimer.current);
     const r = e.currentTarget.getBoundingClientRect();
@@ -694,7 +730,13 @@ const Shelf = () => {
   };
 
   return (
-    <div ref={shelfRef} className="shelf" onContextMenu={handleContextMenu}>
+    <div
+      ref={shelfRef}
+      className={`shelf${autoHideShelf ? " autohide" : ""}${
+        autoHideShelf && autoHideVisible ? " autohide-visible" : ""
+      }`}
+      onContextMenu={handleContextMenu}
+    >
       <Launcher name={launcher.name} />
       <div className="shelfApps">
         {apps.map((app, i) => (
@@ -727,10 +769,17 @@ const Shelf = () => {
           onClick={handleMenuClick}
           onContextMenu={handleMenuContextMenu}
         >
-          <div className="menuItem">
-            <span className="material-symbols-outlined">shelf_auto_hide</span>
-            Autohide shelf
-          </div>
+          <button
+            type="button"
+            className={`menuItem menuItemButton${autoHideShelf ? " active" : ""}`}
+            aria-pressed={autoHideShelf}
+            onClick={handleAutoHideToggle}
+          >
+            <span className="material-symbols-outlined" aria-hidden="true">
+              shelf_auto_hide
+            </span>
+            {autoHideShelf ? "Always show shelf" : "Autohide shelf"}
+          </button>
           <div
             className={"menuItem" + (sub ? " active" : "")}
             onMouseEnter={openSub}
