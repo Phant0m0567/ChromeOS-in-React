@@ -73,7 +73,7 @@ const StatusArea = () => {
   });
   const [quickSettingsOpen, setQuickSettingsOpen] = useState(false);
   const [quickSettings, setQuickSettings] = useState({
-    wifi: true,
+    wifi: navigator.onLine,
     capture: false,
     bluetooth: true,
     cast: false,
@@ -81,6 +81,7 @@ const StatusArea = () => {
     focus: false,
     doNotDisturb: false,
   });
+  const wifiIcon = quickSettings.wifi ? "signal_wifi_4_bar" : "signal_wifi_0_bar";
   const [volume, setVolume] = useState(65);
   const [brightness, setBrightness] = useState(100);
   const [batteryStatus, setBatteryStatus] = useState(null);
@@ -105,6 +106,24 @@ const StatusArea = () => {
         : batteryStatus.level > 35
           ? "battery_3_bar"
           : "battery_1_bar";
+
+  useEffect(() => {
+    const updateWifiStatus = () => {
+        setQuickSettings((current) => ({
+          ...current,
+          wifi: navigator.onLine,
+        }));
+    };
+
+    window.addEventListener("online", updateWifiStatus);
+    window.addEventListener("offline", updateWifiStatus);
+    updateWifiStatus();
+
+    return () => {
+        window.removeEventListener("online", updateWifiStatus);
+        window.removeEventListener("offline", updateWifiStatus);
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof navigator.getBattery !== "function") return;
@@ -210,13 +229,15 @@ const StatusArea = () => {
     icon,
     detail,
     size = "tile",
-    showChevron = true
+    showChevron = true,
+    disabled = false
   ) => (
     <button
       type="button"
       className={`quickTile ${size}${quickSettings[setting] ? " active" : ""}`}
       aria-pressed={quickSettings[setting]}
       onClick={() => toggleQuickSetting(setting)}
+      disabled={disabled}
     >
       <span className="material-symbols-outlined quickTileIcon" aria-hidden="true">
         {icon}
@@ -367,7 +388,7 @@ const StatusArea = () => {
         }}
       >
         {time}
-        <span className="material-symbols-outlined">signal_wifi_4_bar</span>
+        <span className="material-symbols-outlined">{wifiIcon}</span>
         <span className="material-symbols-outlined" aria-hidden="true">
           {batteryIcon}
         </span>
@@ -384,9 +405,11 @@ const StatusArea = () => {
             {quickToggle(
               "Wi-Fi",
               "wifi",
-              "signal_wifi_4_bar",
-              quickSettings.wifi ? "Strong" : "Off",
-              "wide"
+              wifiIcon,
+              quickSettings.wifi ? "Connected" : "Off",
+              "wide",
+              true,
+              true
             )}
             {quickToggle("Screen capture", "capture", "screenshot_region", null, "compact", false)}
             {quickToggle("Do Not Disturb", "doNotDisturb", "do_not_disturb_on", null, "compact", false)}

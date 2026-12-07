@@ -637,6 +637,10 @@ body,
   cursor: pointer;
 }
 
+.quickTile:disabled {
+  cursor: default;
+}
+
 .quickTile.wide {
   grid-column: span 2;
 }
