@@ -1,6 +1,11 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 
-const Desktop = ({ autoHideShelf, onToggleAutoHideShelf }) => {
+const Desktop = ({
+  autoHideShelf,
+  onToggleAutoHideShelf,
+  shelfPosition,
+  onShelfPositionChange,
+}) => {
   const [menu, setMenu] = useState(null);
   const [show, setShow] = useState(false);
   const [flip, setFlip] = useState({ x: false, y: false });
@@ -62,6 +67,16 @@ const Desktop = ({ autoHideShelf, onToggleAutoHideShelf }) => {
 
   const handleAutoHideToggle = () => {
     onToggleAutoHideShelf();
+    clearTimeout(subTimer.current);
+    clearTimeout(closeTimer.current);
+    setShow(false);
+    setSubShow(false);
+    setSub(null);
+    setMenu(null);
+  };
+
+  const handleShelfPositionChange = (position) => {
+    onShelfPositionChange(position);
     clearTimeout(subTimer.current);
     clearTimeout(closeTimer.current);
     setShow(false);
@@ -144,17 +159,33 @@ const Desktop = ({ autoHideShelf, onToggleAutoHideShelf }) => {
           }}
           onMouseEnter={keepSub}
           onMouseLeave={closeSub}
+          onClick={handleMenuClick}
         >
           <label className="subItem">
-            <input type="radio" name="shelfSide" />
+            <input
+              type="radio"
+              name="desktopShelfPosition"
+              checked={shelfPosition === "left"}
+              onChange={() => handleShelfPositionChange("left")}
+            />
             Left
           </label>
           <label className="subItem">
-            <input type="radio" name="shelfSide" defaultChecked />
+            <input
+              type="radio"
+              name="desktopShelfPosition"
+              checked={shelfPosition === "bottom"}
+              onChange={() => handleShelfPositionChange("bottom")}
+            />
             Bottom
           </label>
           <label className="subItem">
-            <input type="radio" name="shelfSide" />
+            <input
+              type="radio"
+              name="desktopShelfPosition"
+              checked={shelfPosition === "right"}
+              onChange={() => handleShelfPositionChange("right")}
+            />
             Right
           </label>
         </div>

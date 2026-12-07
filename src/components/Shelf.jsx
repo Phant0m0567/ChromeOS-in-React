@@ -5,6 +5,8 @@ import Launcher from "./Launcher";
 
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const monthBatchSize = 3;
+const openMenuSelector =
+  ".contextMenu.open, .subMenu.open, .launcherPanel.open, .quickSettingsPanel, .calendarPopover, .powerMenu";
 
 const formatBatteryTime = (seconds) => {
   if (!Number.isFinite(seconds) || seconds <= 0) return null;
@@ -21,7 +23,7 @@ const createMonthRange = (firstMonth, count) =>
       new Date(firstMonth.getFullYear(), firstMonth.getMonth() + index, 1)
   );
 
-const StatusArea = () => {
+const StatusArea = ({ shelfPosition }) => {
   const now = new Date();
   const monthOffset = monthBatchSize;
   const time = new Intl.DateTimeFormat(undefined, {
@@ -372,7 +374,13 @@ const StatusArea = () => {
           setQuickSettingsOpen(false);
         }}
       >
-        {date}
+        {shelfPosition === "bottom" ? (
+          date
+        ) : (
+          <span className="material-symbols-outlined" aria-hidden="true">
+            calendar_month
+          </span>
+        )}
       </button>
       <button
         ref={quickSettingsButtonRef}
@@ -605,7 +613,12 @@ const StatusArea = () => {
   );
 };
 
-const Shelf = ({ autoHideShelf, onToggleAutoHideShelf }) => {
+const Shelf = ({
+  autoHideShelf,
+  onToggleAutoHideShelf,
+  shelfPosition,
+  onShelfPositionChange,
+}) => {
   const pinned = useSelector((state) => state.shelf.pinned);
   const launcher = pinned.find((app) => app.className === "launcher");
   const apps = pinned.filter((app) => app.className !== "launcher");
@@ -620,31 +633,59 @@ const Shelf = ({ autoHideShelf, onToggleAutoHideShelf }) => {
   const box = useRef(null);
   const shelfRef = useRef(null);
   const closeTimer = useRef(null);
+  const wasAutoHideEnabled = useRef(false);
 
   useEffect(() => {
     if (!autoHideShelf) {
       setAutoHideVisible(true);
+      wasAutoHideEnabled.current = false;
       return;
     }
 
-    setAutoHideVisible(false);
+    if (!wasAutoHideEnabled.current) {
+      setAutoHideVisible(false);
+      wasAutoHideEnabled.current = true;
+    }
 
     const updateVisibility = (event) => {
       const target = event.target;
       const isOnMenu =
-        target instanceof Element && target.closest(".contextMenu, .subMenu");
+        target instanceof Element &&
+        target.closest(
+          ".contextMenu, .subMenu, .launcherPanel, .quickSettingsPanel, .calendarPopover, .powerMenu"
+        );
       const isOnShelf = shelfRef.current?.contains(target);
-      const isAtBottomEdge = event.clientY >= window.innerHeight - 24;
-      setAutoHideVisible(Boolean(isOnMenu || isOnShelf || isAtBottomEdge));
+      const isAtRevealEdge =
+        shelfPosition === "left"
+          ? event.clientX <= 24
+          : shelfPosition === "right"
+            ? event.clientX >= window.innerWidth - 24
+            : event.clientY >= window.innerHeight - 24;
+      const hasOpenMenu = document.querySelector(openMenuSelector);
+      setAutoHideVisible(
+        Boolean(isOnMenu || isOnShelf || isAtRevealEdge || hasOpenMenu)
+      );
     };
 
+    const showShelfForOpenMenus = () => {
+      if (document.querySelector(openMenuSelector)) setAutoHideVisible(true);
+    };
+    const menuObserver = new MutationObserver(showShelfForOpenMenus);
+    menuObserver.observe(document.body, {
+      attributes: true,
+      attributeFilter: ["class"],
+      childList: true,
+      subtree: true,
+    });
+    showShelfForOpenMenus();
     window.addEventListener("pointermove", updateVisibility);
     window.addEventListener("pointerdown", updateVisibility);
     return () => {
+      menuObserver.disconnect();
       window.removeEventListener("pointermove", updateVisibility);
       window.removeEventListener("pointerdown", updateVisibility);
     };
-  }, [autoHideShelf]);
+  }, [autoHideShelf, shelfPosition]);
 
   useEffect(() => {
     const close = () => {
@@ -710,6 +751,16 @@ const Shelf = ({ autoHideShelf, onToggleAutoHideShelf }) => {
     setMenu(null);
   };
 
+  const handleShelfPositionChange = (position) => {
+    onShelfPositionChange(position);
+    clearTimeout(subTimer.current);
+    clearTimeout(closeTimer.current);
+    setShow(false);
+    setSubShow(false);
+    setSub(null);
+    setMenu(null);
+  };
+
   const openSub = (e) => {
     clearTimeout(subTimer.current);
     const r = e.currentTarget.getBoundingClientRect();
@@ -732,12 +783,12 @@ const Shelf = ({ autoHideShelf, onToggleAutoHideShelf }) => {
   return (
     <div
       ref={shelfRef}
-      className={`shelf${autoHideShelf ? " autohide" : ""}${
+      className={`shelf shelf-${shelfPosition}${autoHideShelf ? " autohide" : ""}${
         autoHideShelf && autoHideVisible ? " autohide-visible" : ""
       }`}
       onContextMenu={handleContextMenu}
     >
-      <Launcher name={launcher.name} />
+      <Launcher name={launcher.name} shelfPosition={shelfPosition} />
       <div className="shelfApps">
         {apps.map((app, i) => (
           <React.Fragment key={i}>
@@ -750,7 +801,7 @@ const Shelf = ({ autoHideShelf, onToggleAutoHideShelf }) => {
           </React.Fragment>
         ))}
       </div>
-      <StatusArea />
+      <StatusArea shelfPosition={shelfPosition} />
 
       {menu && createPortal(
         <>
@@ -810,18 +861,34 @@ const Shelf = ({ autoHideShelf, onToggleAutoHideShelf }) => {
           }}
           onMouseEnter={keepSub}
           onMouseLeave={closeSub}
+          onClick={handleMenuClick}
           onContextMenu={handleMenuContextMenu}
         >
           <label className="subItem">
-            <input type="radio" name="shelfSide" />
+            <input
+              type="radio"
+              name="shelfContextPosition"
+              checked={shelfPosition === "left"}
+              onChange={() => handleShelfPositionChange("left")}
+            />
             Left
           </label>
           <label className="subItem">
-            <input type="radio" name="shelfSide" defaultChecked />
+            <input
+              type="radio"
+              name="shelfContextPosition"
+              checked={shelfPosition === "bottom"}
+              onChange={() => handleShelfPositionChange("bottom")}
+            />
             Bottom
           </label>
           <label className="subItem">
-            <input type="radio" name="shelfSide" />
+            <input
+              type="radio"
+              name="shelfContextPosition"
+              checked={shelfPosition === "right"}
+              onChange={() => handleShelfPositionChange("right")}
+            />
             Right
           </label>
         </div>

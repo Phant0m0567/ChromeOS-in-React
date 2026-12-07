@@ -10,7 +10,7 @@ const AppTile = ({ app }) => (
   </div>
 );
 
-const Launcher = ({ name }) => {
+const Launcher = ({ name, shelfPosition }) => {
   const apps = useSelector((state) =>
     state.shelf.pinned.filter((app) => app.className !== "launcher")
   );
@@ -68,7 +68,7 @@ const Launcher = ({ name }) => {
         <section
           ref={panelRef}
           id="chromeLauncher"
-          className={`launcherPanel${open ? " open" : ""}`}
+          className={`launcherPanel launcherPanel-${shelfPosition}${open ? " open" : ""}`}
           aria-label="App launcher"
           aria-hidden={!open}
         >
